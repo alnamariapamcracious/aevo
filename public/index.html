@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Aevo — Focus Companion</title>
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0b0e;
+      --surface: #13131a;
+      --surface2: #1a1a24;
+      --surface3: #21212e;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.12);
+      --text: #e8e6f0;
+      --muted: #5e5b72;
+      --muted2: #8a87a0;
+      --accent: #b8a8ff;
+      --accent-dim: rgba(184,168,255,0.12);
+      --glow: rgba(184,168,255,0.18);
+      --danger: #ff7eb3;
+      --success: #7effd4;
+    }
+    [data-mode="calm"] {
+      --accent: #88ddb8;
+      --accent-dim: rgba(136,221,184,0.12);
+      --glow: rgba(136,221,184,0.16);
+    }
+    [data-mode="life"] {
+      --accent: #ffcf7e;
+      --accent-dim: rgba(255,207,126,0.12);
+      --glow: rgba(255,207,126,0.16);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 28px 20px 60px;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      width: 700px; height: 700px;
+      top: -200px; left: 50%;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--glow) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+      transition: background 0.8s ease;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ─── HEADER ─── */
+    .header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 4px 0 6px;
+    }
+    .logo {
+      font-family: 'Dela Gothic One', sans-serif;
+      font-size: 2.1rem;
+      color: var(--accent);
+      letter-spacing: -1px;
+      line-height: 1;
+      transition: color 0.6s;
+    }
+    .logo-sub {
+      font-size: 0.7rem;
+      font-weight: 400;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    /* ─── STREAK BAR ─── */
+    .streak-bar {
+      display: flex;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      align-items: center;
+    }
+    .streak-stat {
+      flex: 1;
+      text-align: center;
+    }
+    .streak-stat + .streak-stat {
+      border-left: 1px solid var(--border);
+    }
+    .streak-num {
+      font-family: 'Dela Gothic One', sans-serif;
+      font-size: 1.6rem;
+      color: var(--accent);
+      line-height: 1;
+      transition: color 0.6s;
+    }
+    .streak-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+    .streak-dots {
+      display: flex;
+      gap: 5px;
+      justify-content: center;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .streak-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--surface3);
+      transition: background 0.3s;
+    }
+    .streak-dot.lit { background: var(--accent); box-shadow: 0 0 6px var(--glow); }
+
+    /* ─── MODE ─── */
+    .mode-wrap {
+      display: flex;
+      gap: 8px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 10px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted2);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.22s;
+      text-align: center;
+    }
+    .mode-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .mode-btn.active { background: var(--accent); color: #0b0b0e; border-color: var(--accent); font-weight: 700; }
+
+    /* ─── PET CARD ─── */
+    .pet-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 24px 22px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .pet-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% -10%, var(--glow) 0%, transparent 65%);
+      pointer-events: none;
+      transition: background 0.6s;
+    }
+
+    /* Evolution badge */
+    .evo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 100px;
+      padding: 4px 12px 4px 8px;
+      font-size: 0.7rem;
+      color: var(--accent);
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      transition: all 0.4s;
+    }
+    .evo-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+
+    /* XP bar */
+    .xp-wrap {
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .xp-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.66rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+    .xp-track {
+      height: 4px;
+      border-radius: 100px;
+      background: var(--surface3);
+      overflow: hidden;
+    }
+    .xp-fill {
+      height: 100%;
+      border-radius: 100px;
+      background: var(--accent);
+      transition: width 0.8s cubic-bezier(.34,1.56,.64,1), background 0.6s;
+      box-shadow: 0 0 8px var(--glow);
+    }
+
+    .pet-emoji {
+      font-size: 5.5rem;
+      display: block;
+      margin: 4px 0 10px;
+      animation: float 5s ease-in-out infinite;
+      filter: drop-shadow(0 8px 28px var(--glow));
+      transition: filter 0.6s, transform 0.3s;
+      position: relative;
+      z-index: 1;
+    }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+    .pet-emoji.excited { animation: bounce 0.45s ease infinite alternate; }
+    @keyframes bounce { from{transform:translateY(0) scale(1)} to{transform:translateY(-14px) scale(1.1)} }
+    .pet-emoji.levelup { animation: levelup 0.8s ease forwards; }
+    @keyframes levelup {
+      0%{transform:scale(1)} 30%{transform:scale(1.4) rotate(-8deg)} 60%{transform:scale(1.3) rotate(6deg)} 100%{transform:scale(1) rotate(0)}
+    }
+
+    .companion-message {
+      font-size: 0.92rem;
+      color: var(--muted2);
+      font-style: italic;
+      font-weight: 300;
+      min-height: 1.3rem;
+      transition: opacity 0.4s;
+      position: relative;
+      z-index: 1;
+    }
+    .timer-display {
+      font-family: 'Dela Gothic One', sans-serif;
+      font-size: 3.2rem;
+      color: var(--accent);
+      letter-spacing: 3px;
+      margin: 16px 0 6px;
+      text-shadow: 0 0 40px var(--glow);
+      transition: color 0.6s, text-shadow 0.6s;
+      min-height: 3.8rem;
+      position: relative;
+      z-index: 1;
+    }
+    .ring-wrap { display: flex; justify-content: center; position: relative; z-index: 1; }
+    .ring { transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: var(--surface3); stroke-width: 4; }
+    .ring-fg { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 283; stroke-dashoffset: 283; transition: stroke-dashoffset 1s linear, stroke 0.6s; }
+
+    /* ─── FOCUS BTN ─── */
+    .focus-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: 16px;
+      border: none;
+      background: var(--accent);
+      color: #0b0b0e;
+      font-family: 'Dela Gothic One', sans-serif;
+      font-size: 1rem;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.22s;
+    }
+    .focus-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 36px var(--glow); }
+    .focus-btn:active { transform: translateY(0); }
+    .focus-btn.running { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+
+    /* ─── TABS ─── */
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 2px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 9px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted2);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.3px;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { background: var(--surface3); color: var(--accent); font-weight: 600; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: flex; flex-direction: column; gap: 10px; }
+
+    /* ─── TASKS ─── */
+    .section-label {
+      font-size: 0.67rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .task-input-row { display: flex; gap: 8px; }
+    .task-input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .task-input::placeholder { color: var(--muted); }
+    .task-input:focus { border-color: var(--accent); }
+    .add-btn {
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--accent);
+      font-size: 1.3rem;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .add-btn:hover { background: var(--accent); color: #0b0b0e; transform: scale(1.05); }
+
+    .task-list { list-style: none; display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow-y: auto; padding-right: 2px; }
+    .task-list::-webkit-scrollbar { width: 3px; }
+    .task-list::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 4px; }
+    .task-item {
+      display: flex; align-items: center; gap: 11px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 13px;
+      animation: slideIn 0.25s ease;
+      transition: opacity 0.3s;
+    }
+    @keyframes slideIn { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:translateY(0)} }
+    .task-item.done { opacity: 0.38; }
+    .task-item.done .task-text { text-decoration: line-through; }
+    .task-check {
+      width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--muted);
+      cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      transition: all 0.18s; font-size: 0.58rem;
+    }
+    .task-item.done .task-check { background: var(--accent); border-color: var(--accent); color: #0b0b0e; }
+    .task-text { flex: 1; font-size: 0.86rem; }
+    .task-delete { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.85rem; opacity: 0; transition: opacity 0.18s, color 0.18s; padding: 2px; }
+    .task-item:hover .task-delete { opacity: 1; }
+    .task-delete:hover { color: var(--danger); }
+    .empty-state { text-align: center; padding: 20px; color: var(--muted); font-size: 0.82rem; font-style: italic; }
+
+    /* ─── HISTORY ─── */
+    .history-list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; padding-right: 2px; }
+    .history-list::-webkit-scrollbar { width: 3px; }
+    .history-list::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 4px; }
+
+    .history-item {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px;
+      animation: slideIn 0.25s ease;
+    }
+    .history-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--accent-dim);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; flex-shrink: 0;
+    }
+    .history-info { flex: 1; }
+    .history-title { font-size: 0.85rem; font-weight: 500; color: var(--text); }
+    .history-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .history-xp { font-size: 0.75rem; font-weight: 600; color: var(--accent); }
+
+    .history-clear {
+      background: none; border: 1px solid var(--border); border-radius: 10px;
+      color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.74rem;
+      padding: 7px 14px; cursor: pointer; transition: all 0.18s; align-self: flex-end;
+    }
+    .history-clear:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* ─── LEVEL UP TOAST ─── */
+    .toast {
+      position: fixed;
+      bottom: 32px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface2);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 14px 22px;
+      text-align: center;
+      z-index: 999;
+      transition: transform 0.45s cubic-bezier(.34,1.56,.64,1), opacity 0.45s;
+      opacity: 0;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5), 0 0 0 1px var(--glow);
+      min-width: 220px;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .toast-title { font-family: 'Dela Gothic One', sans-serif; font-size: 1rem; color: var(--accent); }
+    .toast-sub { font-size: 0.78rem; color: var(--muted2); margin-top: 3px; }
+
+    /* ─── STATS CHIPS ─── */
+    .stats-row {
+      display: flex; gap: 8px;
+    }
+    .stat-chip {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .stat-chip-num { font-family: 'Dela Gothic One', sans-serif; font-size: 1.3rem; color: var(--accent); transition: color 0.6s; }
+    .stat-chip-label { font-size: 0.63rem; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 2px; }
+  </style>
+</head>
+<body data-mode="study">
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <div class="toast-title" id="toastTitle">🎉 Level Up!</div>
+  <div class="toast-sub" id="toastSub">Your companion evolved!</div>
+</div>
+
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="logo-sub">focus companion</div>
+      <div class="logo">Aevo</div>
+    </div>
+    <div style="text-align:right">
+      <div class="streak-label" style="margin-bottom:4px">Today</div>
+      <div style="font-family:'Dela Gothic One',sans-serif;font-size:1.4rem;color:var(--accent);transition:color 0.6s" id="headerStreak">0🔥</div>
+    </div>
+  </div>
+
+  <!-- Streak / Stats Bar -->
+  <div class="streak-bar">
+    <div class="streak-stat">
+      <div class="streak-num" id="streakCount">0</div>
+      <div class="streak-label">Day Streak</div>
+      <div class="streak-dots" id="streakDots"></div>
+    </div>
+    <div class="streak-stat">
+      <div class="streak-num" id="totalSessions">0</div>
+      <div class="streak-label">Sessions</div>
+    </div>
+    <div class="streak-stat">
+      <div class="streak-num" id="totalMinutes">0</div>
+      <div class="streak-label">Minutes</div>
+    </div>
+  </div>
+
+  <!-- Mode -->
+  <div class="mode-wrap">
+    <button class="mode-btn active" data-mode="study" onclick="changeMode('study')">📚 Study</button>
+    <button class="mode-btn" data-mode="calm" onclick="changeMode('calm')">🌿 Calm</button>
+    <button class="mode-btn" data-mode="life" onclick="changeMode('life')">🏡 Life</button>
+  </div>
+
+  <!-- Pet Card -->
+  <div class="pet-card">
+    <div class="evo-badge">
+      <div class="evo-dot"></div>
+      <span id="evoName">Hatchling</span>
+    </div>
+    <div class="xp-wrap">
+      <div class="xp-labels">
+        <span>LEVEL <span id="petLevel">1</span></span>
+        <span id="xpLabel">0 / 3 XP</span>
+      </div>
+      <div class="xp-track"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+    </div>
+    <span class="pet-emoji" id="pet">🥚</span>
+    <p class="companion-message" id="companionMessage">Ready when you are.</p>
+    <div class="timer-display" id="timer"></div>
+    <div class="ring-wrap">
+      <svg class="ring" width="88" height="88" viewBox="0 0 96 96">
+        <circle class="ring-bg" cx="48" cy="48" r="45"/>
+        <circle class="ring-fg" id="ringFg" cx="48" cy="48" r="45"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Focus Btn -->
+  <button class="focus-btn" id="focusBtn" onclick="startFocus()">Start 25 Min Focus</button>
+
+  <!-- Stats Chips -->
+  <div class="stats-row">
+    <div class="stat-chip">
+      <div class="stat-chip-num" id="todaySessions">0</div>
+      <div class="stat-chip-label">Today</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-chip-num" id="bestStreak">0</div>
+      <div class="stat-chip-label">Best Streak</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-chip-num" id="currentXP">0</div>
+      <div class="stat-chip-label">Total XP</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tasks')">📋 Tasks</button>
+    <button class="tab-btn" onclick="switchTab('history')">📊 History</button>
+  </div>
+
+  <!-- Tasks Panel -->
+  <div class="tab-panel active" id="panel-tasks">
+    <div class="task-input-row">
+      <input class="task-input" id="taskInput" placeholder="What needs doing?" onkeydown="if(event.key==='Enter') addTask()"/>
+      <button class="add-btn" onclick="addTask()">＋</button>
+    </div>
+    <ul class="task-list" id="taskList">
+      <li class="empty-state">No tasks yet — add one above ✨</li>
+    </ul>
+  </div>
+
+  <!-- History Panel -->
+  <div class="tab-panel" id="panel-history">
+    <div class="history-list" id="historyList">
+      <div class="empty-state">No sessions yet. Start your first focus! 🚀</div>
+    </div>
+    <button class="history-clear" onclick="clearHistory()">Clear History</button>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// DATA & STORAGE
+// ═══════════════════════════════════════
+const STORAGE_KEY = 'aevo_v2';
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {
+    streak: 0,
+    bestStreak: 0,
+    lastSessionDate: null,
+    totalSessions: 0,
+    totalMinutes: 0,
+    todaySessions: 0,
+    todayDate: null,
+    xp: 0,
+    level: 1,
+    history: [],
+    tasks: [],
+    mode: 'study'
+  };
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+let state = loadData();
+
+// ═══════════════════════════════════════
+// EVOLUTION SYSTEM
+// ═══════════════════════════════════════
+const EVOLUTIONS = [
+  { level: 1,  name: 'Hatchling',   emoji: '🥚',  xpNeeded: 4  },  // 2 sessions
+  { level: 2,  name: 'Sprout',      emoji: '🐣',  xpNeeded: 4  },  // 2 sessions
+  { level: 3,  name: 'Curious Pup', emoji: '🐥',  xpNeeded: 10 },  // 5 sessions
+  { level: 4,  name: 'Young Fox',   emoji: '🦊',  xpNeeded: 16 },  // 8 sessions
+  { level: 5,  name: 'Scholar Cat', emoji: '🐱',  xpNeeded: 24 },  // 12 sessions
+  { level: 6,  name: 'Wise Owl',    emoji: '🦉',  xpNeeded: 34 },  // 17 sessions
+  { level: 7,  name: 'Star Dragon', emoji: '🐲',  xpNeeded: 46 },  // 23 sessions
+  { level: 8,  name: 'Cosmic Wolf', emoji: '🐺',  xpNeeded: 60 },  // 30 sessions
+  { level: 9,  name: 'Phoenix',     emoji: '🔥',  xpNeeded: 76 },  // 38 sessions
+  { level: 10, name: 'Aevo Master', emoji: '✨',  xpNeeded: Infinity },
+];
+
+function getEvo(level) {
+  return EVOLUTIONS.find(e => e.level === level) || EVOLUTIONS[EVOLUTIONS.length - 1];
+}
+
+function getNextEvo(level) {
+  return EVOLUTIONS.find(e => e.level === level + 1);
+}
+
+function addXP(amount) {
+  state.xp += amount;
+  let leveled = false;
+  while (true) {
+    const evo = getEvo(state.level);
+    if (state.level < 10 && state.xp >= evo.xpNeeded) {
+      state.xp -= evo.xpNeeded;
+      state.level++;
+      leveled = true;
+    } else break;
+  }
+  saveData();
+  updatePetUI(leveled);
+  return leveled;
+}
+
+// ═══════════════════════════════════════
+// MODES
+// ═══════════════════════════════════════
+const modes = {
+  study: {
+    active:  ['Ready when you are.', 'Let\'s lock in. You got this!', 'Focus mode: ON.'],
+    running: ['Deep work activated.', 'Stay in the zone! 💪', 'Every minute counts.'],
+    done:    ['Session complete! Amazing.', 'Look at you go! 🎉', 'Rest earned. Well done!']
+  },
+  calm: {
+    active:  ['Take it easy. No rush.', 'Breathe and begin.', 'Peaceful focus awaits.'],
+    running: ['Breathe. Focus. Flow.', 'Stay gentle with yourself.', 'Calm and steady wins.'],
+    done:    ['Beautiful session. Rest now.', 'You flowed through it.', 'Peace earned. 🌿']
+  },
+  life: {
+    active:  ['Home base. Let\'s go.', 'Life tasks await!', 'You\'ve got this at home.'],
+    running: ['Crushing it! Keep going.', 'Making life happen!', 'Productivity unlocked.'],
+    done:    ['Done! Reward yourself 🎉', 'Life managed. Legend.', 'Nailed it!']
+  }
+};
+
+let currentMode = state.mode || 'study';
+
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function changeMode(mode) {
+  currentMode = mode;
+  state.mode = mode;
+  saveData();
+  document.body.setAttribute('data-mode', mode);
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-mode') === mode);
+  });
+  if (!running) setMessage(rand(modes[mode].active));
+}
+
+function setMessage(msg) {
+  const el = document.getElementById('companionMessage');
+  el.style.opacity = '0';
+  setTimeout(() => { el.textContent = msg; el.style.opacity = '1'; }, 200);
+}
+
+// ═══════════════════════════════════════
+// TIMER
+// ═══════════════════════════════════════
+let timerInterval = null;
+let secondsLeft = 0;
+let totalSeconds = 25 * 60;
+let running = false;
+
+function startFocus() {
+  if (running) {
+    clearInterval(timerInterval);
+    running = false;
+    secondsLeft = 0;
+    document.getElementById('timer').textContent = '';
+    document.getElementById('focusBtn').textContent = 'Start 25 Min Focus';
+    document.getElementById('focusBtn').classList.remove('running');
+    document.getElementById('ringFg').style.strokeDashoffset = '283';
+    const evo = getEvo(state.level);
+    document.getElementById('pet').textContent = evo.emoji;
+    document.getElementById('pet').className = 'pet-emoji';
+    setMessage(rand(modes[currentMode].active));
+    return;
+  }
+
+  totalSeconds = 25 * 60;
+  secondsLeft = totalSeconds;
+  running = true;
+
+  document.getElementById('pet').className = 'pet-emoji excited';
+  setMessage(rand(modes[currentMode].running));
+  document.getElementById('focusBtn').textContent = 'Stop Session';
+  document.getElementById('focusBtn').classList.add('running');
+
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    secondsLeft--;
+    updateTimerDisplay();
+    if (secondsLeft <= 0) {
+      clearInterval(timerInterval);
+      running = false;
+      sessionComplete();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(secondsLeft / 60).toString().padStart(2,'0');
+  const s = (secondsLeft % 60).toString().padStart(2,'0');
+  document.getElementById('timer').textContent = m + ':' + s;
+  const progress = 1 - (secondsLeft / totalSeconds);
+  document.getElementById('ringFg').style.strokeDashoffset = 283 - (283 * progress);
+}
+
+function sessionComplete() {
+  document.getElementById('focusBtn').textContent = 'Start 25 Min Focus';
+  document.getElementById('focusBtn').classList.remove('running');
+  document.getElementById('ringFg').style.strokeDashoffset = '283';
+  document.getElementById('timer').textContent = '';
+
+  // Update stats
+  const today = new Date().toDateString();
+  if (state.todayDate !== today) {
+    state.todaySessions = 0;
+    state.todayDate = today;
+  }
+  state.todaySessions++;
+  state.totalSessions++;
+  state.totalMinutes += 25;
+
+  // Streak logic
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  if (state.lastSessionDate === yesterday || state.lastSessionDate === today) {
+    if (state.lastSessionDate !== today) state.streak++;
+  } else if (state.lastSessionDate !== today) {
+    state.streak = 1;
+  }
+  state.lastSessionDate = today;
+  if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+  // Add to history
+  const modeEmojis = { study: '📚', calm: '🌿', life: '🏡' };
+  state.history.unshift({
+    id: Date.now(),
+    date: new Date().toLocaleString(),
+    mode: currentMode,
+    icon: modeEmojis[currentMode],
+    minutes: 25,
+    xpGained: 2
+  });
+  if (state.history.length > 50) state.history.pop();
+
+  // XP
+  const leveled = addXP(2);
+  saveData();
+
+  setMessage(rand(modes[currentMode].done));
+  document.getElementById('pet').className = 'pet-emoji';
+
+  updateAllUI();
+
+  if (leveled) {
+    const evo = getEvo(state.level);
+    showToast(`🎉 Evolved to ${evo.name}!`, `Your companion is now ${evo.emoji} — keep going!`);
+  }
+}
+
+// ═══════════════════════════════════════
+// UI UPDATES
+// ═══════════════════════════════════════
+function updateAllUI() {
+  // Streak
+  document.getElementById('streakCount').textContent = state.streak;
+  document.getElementById('totalSessions').textContent = state.totalSessions;
+  document.getElementById('totalMinutes').textContent = state.totalMinutes;
+  document.getElementById('todaySessions').textContent = state.todaySessions || 0;
+  document.getElementById('bestStreak').textContent = state.bestStreak;
+  document.getElementById('currentXP').textContent = (state.xp || 0) + ' xp';
+  document.getElementById('headerStreak').textContent = (state.streak || 0) + '🔥';
+
+  // Streak dots (last 7 days visual)
+  const dots = document.getElementById('streakDots');
+  dots.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const d = document.createElement('div');
+    d.className = 'streak-dot' + (i < state.streak ? ' lit' : '');
+    dots.appendChild(d);
+  }
+
+  updatePetUI(false);
+  renderTasks();
+  renderHistory();
+}
+
+function updatePetUI(animate) {
+  const evo = getEvo(state.level);
+  const nextEvo = getNextEvo(state.level);
+
+  document.getElementById('evoName').textContent = evo.name;
+  document.getElementById('petLevel').textContent = state.level;
+
+  const xpMax = evo.xpNeeded === Infinity ? '∞' : evo.xpNeeded;
+  document.getElementById('xpLabel').textContent = `${state.xp} / ${xpMax} XP`;
+
+  const pct = evo.xpNeeded === Infinity ? 100 : (state.xp / evo.xpNeeded) * 100;
+  document.getElementById('xpFill').style.width = pct + '%';
+
+  const petEl = document.getElementById('pet');
+  if (!running) petEl.textContent = evo.emoji;
+
+  if (animate) {
+    petEl.className = 'pet-emoji levelup';
+    setTimeout(() => { petEl.className = 'pet-emoji'; }, 900);
+  }
+}
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+function showToast(title, sub) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastSub').textContent = sub;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3800);
+}
+
+// ═══════════════════════════════════════
+// TASKS
+// ═══════════════════════════════════════
+function addTask() {
+  const input = document.getElementById('taskInput');
+  const text = input.value.trim();
+  if (!text) return;
+  state.tasks.unshift({ text, done: false, id: Date.now() });
+  input.value = '';
+  saveData();
+  renderTasks();
+}
+
+function toggleTask(id) {
+  const t = state.tasks.find(t => t.id === id);
+  if (t) t.done = !t.done;
+  saveData();
+  renderTasks();
+}
+
+function deleteTask(id) {
+  state.tasks = state.tasks.filter(t => t.id !== id);
+  saveData();
+  renderTasks();
+}
+
+function renderTasks() {
+  const list = document.getElementById('taskList');
+  if (!state.tasks.length) {
+    list.innerHTML = '<li class="empty-state">No tasks yet — add one above ✨</li>';
+    return;
+  }
+  list.innerHTML = state.tasks.map(t => `
+    <li class="task-item ${t.done ? 'done' : ''}">
+      <div class="task-check" onclick="toggleTask(${t.id})">${t.done ? '✓' : ''}</div>
+      <span class="task-text">${escHtml(t.text)}</span>
+      <button class="task-delete" onclick="deleteTask(${t.id})">✕</button>
+    </li>
+  `).join('');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (!state.history.length) {
+    list.innerHTML = '<div class="empty-state">No sessions yet. Start your first focus! 🚀</div>';
+    return;
+  }
+  list.innerHTML = state.history.map(h => `
+    <div class="history-item">
+      <div class="history-icon">${h.icon}</div>
+      <div class="history-info">
+        <div class="history-title">${h.minutes} min ${capitalize(h.mode)} session</div>
+        <div class="history-meta">${h.date}</div>
+      </div>
+      <div class="history-xp">+${h.xpGained} XP</div>
+    </div>
+  `).join('');
+}
+
+function clearHistory() {
+  if (!confirm('Clear all session history?')) return;
+  state.history = [];
+  saveData();
+  renderHistory();
+}
+
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+// ═══════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    const panels = ['tasks', 'history'];
+    b.classList.toggle('active', panels[i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    p.classList.toggle('active', p.id === 'panel-' + name);
+  });
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+function init() {
+  document.body.setAttribute('data-mode', currentMode);
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-mode') === currentMode);
+  });
+
+  // Reset today counter if new day
+  const today = new Date().toDateString();
+  if (state.todayDate !== today) {
+    state.todaySessions = 0;
+    state.todayDate = today;
+    saveData();
+  }
+
+  updateAllUI();
+  setMessage(rand(modes[currentMode].active));
+}
+
+init();
+</script>
+</body>
+</html>

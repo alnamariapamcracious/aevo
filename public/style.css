@@ -1,0 +1,15 @@
+body {
+    text-align: center;
+    font-family: Arial;
+    background-color: #f4f6ff;
+}
+
+#pet {
+    font-size: 80px;
+    margin: 20px;
+}
+
+button {
+    padding: 10px 20px;
+    margin: 5px;
+}
